@@ -1,0 +1,2 @@
+export const CATALOGUE_VERSION='2026-12-23.1';
+export const CATALOGUE_UPDATE_REVIEW='2026-12-23';

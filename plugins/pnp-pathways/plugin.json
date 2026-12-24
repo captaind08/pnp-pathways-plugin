@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pnp-pathways",
+  "version": "1.0.0",
+  "description": "Find Canadian immigration pathways, review official requirements and application steps, and screen an applicant's reported facts.",
+  "homepage": "https://pnp.immai.dev/",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "PNP Pathways",
+        "shortDescription": "Canadian immigration pathways",
+        "category": "Productivity",
+        "defaultPrompt": ["Find immigration programs for a province or territory.", "Explain the requirements and application steps for PEI's Atlantic Immigration Program.", "Screen an applicant against the website's eligibility rules."]
+      }
+    }
+  }
+}

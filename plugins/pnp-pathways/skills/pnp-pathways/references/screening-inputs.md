@@ -1,0 +1,13 @@
+# Screening inputs
+
+The tools share the PNP Pathways website’s rules. Before screening a specific program, use its detail view with `includeRuleInputs: true` for exact field names. Prefer the user’s confirmed facts over synonyms or inferred answers.
+
+- `answers.facts` maps field names to strings. Common fields include `age`, `location` (`canada` or `outside`), `currentProvince`, `hasOffer`, `offerProvince`, `offerNoc`, `offerNocConfirmed`, `offerTeer`, `offerHours`, `offerSeasonal`, `offerPermanent`, `aipDesignated`, `familySize`, `settlementFunds` and `fundsAccessible`. Province fields use postal codes. Yes and no use `yes` and `no`. Enter numbers as plain strings without commas.
+- `answers.workHistory` contains dated periods with `id`, `start`, `end` (blank if ongoing), `province` (postal code or `outside`), `noc`, `duties`, `hours`, `employer` (an alias is sufficient), `paid`, and `authorized`. Supply NOC confirmation and work authorization or permit facts only where known. Dates use YYYY-MM-DD. Enter `workHistoryComplete: "yes"` under facts only after checking that the relevant history is complete.
+- `answers.educationHistory` contains credential periods. Use `id`, `province`, `institution` when the actual institution matters, `credential`, `start`, `end`, `months`, `completed`, `fullTime`, `recognized`, and `level` where relevant. The website’s scale ranges from `1` (secondary) through `2` (one-year postsecondary), `3` (two-year postsecondary), `4` (bachelor’s or three-year postsecondary), `5` (master’s) and `6` (doctorate).
+- `answers.english` and `answers.french` can include the approved test name, `date`, `issuedDate`, `listening`, `reading`, `writing`, `speaking`, and `scaleConfirmed`. The component fields use verified benchmark levels. Keep raw values in the corresponding `rawListening`, `rawReading`, `rawWriting` and `rawSpeaking` fields where applicable. A test name or overall score cannot establish the four benchmarks.
+- `answers.confirmations` maps documentary check keys to `met`, `unmet`, or `unknown`. The screening response includes applicable prompts for a specific program. A generic confirmation cannot replace documentary evidence, typed facts, an invitation or an approved exception.
+
+For routes that accept current employment, clarify whether a person who says they have no new offer already holds the qualifying job and has the employer’s support. Leave `hasOffer` unknown until the applicant clarifies their situation.
+
+For an initial shortlist, filter by system, destination or category. Then screen individual candidates against specific program IDs for the criterion-by-criterion findings. An unknown result may reflect missing answers or conflicting government instructions.
