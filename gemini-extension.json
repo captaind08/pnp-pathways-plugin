@@ -1,0 +1,12 @@
+{
+  "name": "pnp-pathways",
+  "version": "1.1.0",
+  "description": "Check Canadian immigration pathways, official requirements and application steps.",
+  "contextFileName": "plugins/pnp-pathways/skills/pnp-pathways/SKILL.md",
+  "mcpServers": {
+    "pnp-pathways": {
+      "command": "node",
+      "args": ["--disable-warning=ExperimentalWarning", "${extensionPath}/plugins/pnp-pathways/server/mcp.mjs", "--compact"]
+    }
+  }
+}

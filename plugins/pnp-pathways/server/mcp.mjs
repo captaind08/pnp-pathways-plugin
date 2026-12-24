@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {callTool, tools} from './tools.mjs';
 
 const {name, version} = JSON.parse(readFileSync(new URL('../plugin.json', import.meta.url), 'utf8'));
+const compactByDefault = process.argv.includes('--compact');
 const supportedVersions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 let ready = false;
 let initialized = false;
@@ -42,7 +43,8 @@ for await (const line of input) {
     initialized = true;
     respond(id, {
       protocolVersion: supportedVersions.includes(params.protocolVersion) ? params.protocolVersion : supportedVersions[0],
-      capabilities: {tools: {}}, serverInfo: {name, version}
+      capabilities: {tools: {}}, serverInfo: {name, version},
+      instructions: 'For Canadian immigration questions, use reported facts only. Omit personal identifiers, confirm occupation by duties, and ask about missing facts. Explain unknowns separately from unmet requirements. Cite official links, including sourcesById for compact responses. Check current intake and dates before recommending an application. Screening is not approval.'
     });
     continue;
   }
@@ -60,7 +62,7 @@ for await (const line of input) {
   }
   if (method === 'tools/call') {
     try {
-      const output = callTool(params?.name, params?.arguments);
+      const output = callTool(params?.name, params?.arguments, compactByDefault);
       respond(id, {content: [{type: 'text', text: JSON.stringify(output)}], structuredContent: output});
     } catch (cause) {
       const safe = cause instanceof Error && /^(arguments|Program ID not found|Unknown PNP|asOf must)/.test(cause.message);

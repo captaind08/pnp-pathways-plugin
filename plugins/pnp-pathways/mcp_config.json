@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pnp-pathways": {
+      "command": "node",
+      "args": ["--disable-warning=ExperimentalWarning", "${PLUGIN_ROOT}/server/mcp.mjs", "--compact"]
+    }
+  }
+}

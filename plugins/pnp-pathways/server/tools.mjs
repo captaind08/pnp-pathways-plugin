@@ -29,21 +29,49 @@ const category = {type: 'string', enum: categories};
 const system = {type: 'string', enum: systems};
 const listingLimit = {type: 'integer', minimum: 1, maximum: 50};
 const listingOffset = {type: 'integer', minimum: 0};
-const strings = {type: 'object', additionalProperties: text};
-const evidenceAnswers = {type: 'object', additionalProperties: {type: 'string', enum: ['met', 'unmet', 'unknown']}};
-const language = object({
+const compact = {type: 'boolean', description: 'Use source IDs with links in sourcesById for a single program. Set false for full citations with titles and locators.'};
+// Some clients remove additionalProperties from the schema shown to the model.
+// Publish common keys explicitly while accepting the website's program-specific keys.
+const fields = (description, names) => ({
+  type: 'object', description, additionalProperties: text,
+  properties: Object.fromEntries(names.map(name => [name, text]))
+});
+const facts = fields('Only reported facts. Write numbers and yes/no as strings. Use exact rule keys and postal codes. A title alone cannot establish a NOC. Clarify current supported employment before treating no new offer as hasOffer=no.', [
+  'age', 'location', 'currentProvince', 'status', 'assessmentNoc', 'assessmentNocConfirmed',
+  'hasOffer', 'offerProvince', 'offerNoc', 'offerNocConfirmed', 'offerHours', 'offerSeasonal',
+  'offerPermanent', 'offerMonthsAfterPR', 'offerQualified', 'offerAccept', 'aipDesignated', 'aipGraduate',
+  'expressEntry', 'expressExpiry', 'federalPrimaryNoc', 'crs', 'familySize', 'settlementFunds',
+  'fundsAccessible', 'workHistoryComplete', 'educationComplete', 'netWorth', 'investment'
+]);
+const work = fields('One work period. Use YYYY-MM-DD, weekly hours, an employer alias and yes/no strings. Leave end blank only for ongoing work.', [
+  'id', 'start', 'end', 'province', 'noc', 'nocConfirmed', 'duties', 'hours', 'employer', 'paid', 'authorized', 'selfEmployed', 'student'
+]);
+const study = fields('One study period. Use YYYY-MM-DD and yes/no strings. Level 1 secondary, 2 one year, 3 two years, 4 bachelor or three years, 5 master, 6 doctorate.', [
+  'id', 'province', 'institution', 'credential', 'level', 'months', 'start', 'end', 'completed', 'fullTime', 'recognized'
+]);
+const evidenceValue = {type: 'string', enum: ['met', 'unmet', 'unknown']};
+const evidenceAnswers = {
+  type: 'object', description: 'Map exact evidenceQuestions keys to met, unmet or unknown only after checking the specific evidence.',
+  properties: {'nb-actual-invitation': evidenceValue, 'qc-financial-contract': evidenceValue},
+  additionalProperties: evidenceValue
+};
+const language = {...object({
   test: text, date: text, issuedDate: text, listening: text, reading: text, writing: text, speaking: text,
   rawListening: text, rawReading: text, rawWriting: text, rawSpeaking: text, scaleConfirmed: yesNo
-});
+}), description: 'Use YYYY-MM-DD. Enter verified CLB/NCLC component levels as strings. Keep raw scores separate. Set scaleConfirmed only after verification. Never copy an overall score to all components.'};
 const answerSchema = object({
   categories: {type: 'array', items: category},
   destinations: {type: 'array', items: province},
-  facts: strings,
-  workHistory: {type: 'array', items: strings},
-  educationHistory: {type: 'array', items: strings},
+  facts,
+  workHistory: {type: 'array', items: work},
+  educationHistory: {type: 'array', items: study},
   english: language,
   french: language,
-  confirmations: evidenceAnswers
+  confirmations: evidenceAnswers,
+  evidence: {
+    type: 'array', description: 'Alternative to confirmations for clients requiring named fields. Use exact evidenceQuestions keys only after checking the specific evidence.',
+    items: object({key: text, finding: evidenceValue}, ['key', 'finding'])
+  }
 });
 const tools = [
   {
@@ -54,12 +82,12 @@ const tools = [
   {
     name: 'pnp_program_details',
     description: 'Read the eligibility, exceptions, intake, application steps, documents, fees, deadlines, and official evidence for one stable program ID. Optionally include the website rule input keys.',
-    inputSchema: object({programId: text, includeRuleInputs: yesNo}, ['programId'])
+    inputSchema: object({programId: text, includeRuleInputs: yesNo, compact}, ['programId'])
   },
   {
     name: 'pnp_screen_applicant',
-    description: 'Screen minimum requirements using only supplied facts. Use programId for detailed findings, or filter a shortlist by province, system or category. Leave unknown answers blank. A possible match does not imply an invitation.',
-    inputSchema: object({programId: text, province, system, category, asOf: text, answers: answerSchema, limit: listingLimit, offset: listingOffset}, ['answers'])
+    description: 'Screen reported facts without personal identifiers. Omit unknowns. Pass answers={} to see missing facts. Use programId for detailed findings or filter the shortlist. Follow nextOffset for more results. Check official intake separately.',
+    inputSchema: object({programId: text, province, system, category, asOf: {...text, description: 'YYYY-MM-DD. Defaults to today in UTC.'}, answers: answerSchema, compact, limit: listingLimit, offset: listingOffset}, ['answers'])
   }
 ].map(tool => ({...tool, annotations: {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false}}));
 export {tools};
@@ -167,6 +195,15 @@ function programDetails(args) {
 }
 
 function answersForScreening(answers) {
+  if (answers.evidence) {
+    const {evidence, ...rest} = answers;
+    const confirmations = Object.fromEntries(evidence.map(({key, finding}) => [key, finding]));
+    if (answers.confirmations || Object.keys(confirmations).length !== evidence.length) {
+      throw new Error('arguments.answers must use one evidence format and unique keys.');
+    }
+    validate(confirmations, evidenceAnswers, 'arguments.answers.evidence');
+    answers = {...rest, confirmations};
+  }
   // Blank optional answers stay unknown. Supply the same empty strings that the website's record editor uses for omitted fields.
   const work = {id: '', start: '', end: '', province: '', noc: '', duties: '', hours: '', employer: '', paid: '', authorized: ''};
   const study = {id: '', province: '', institution: '', credential: '', start: '', end: '', completed: ''};
@@ -232,9 +269,28 @@ const implementations = new Map([
   ['pnp_program_details', programDetails],
   ['pnp_screen_applicant', screenApplicant]
 ]);
-export function callTool(name, args = {}) {
+// Repeated source metadata can push a single response past a client's inline limit.
+// Keep every evidence association and all findings. Full citations remain available.
+function compactCitations(result) {
+  const sourcesById = Object.create(null);
+  const reference = ({sourceId, url, usable, role, retrievedAt, modifiedAt}) => {
+    sourcesById[sourceId] = {url, usable, role, retrievedAt, modifiedAt};
+    return sourceId;
+  };
+  result.intakeSources = result.intakeSources.map(reference);
+  for (const section of ['requirements', 'applicationSteps', 'documents', 'fees', 'exceptions', 'findings']) {
+    for (const row of result[section] ?? []) {
+      row.sources = row.sources.map(reference);
+      if (row.verificationReview) row.verificationReview.evidence = row.verificationReview.evidence.map(reference);
+    }
+  }
+  return {...result, sourcesById};
+}
+
+export function callTool(name, args = {}, compactByDefault = false) {
   const spec = tools.find(tool => tool.name === name);
   if (!spec) throw new Error('Unknown PNP Pathways tool.');
   validate(args, spec.inputSchema, 'arguments');
-  return implementations.get(name)(args);
+  const result = implementations.get(name)(args);
+  return (args.compact ?? compactByDefault) && result.intakeSources ? compactCitations(result) : result;
 }

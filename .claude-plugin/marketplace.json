@@ -1,0 +1,12 @@
+{
+  "name": "pnp-pathways-marketplace",
+  "description": "Canadian immigration research and screening tools for Claude Code.",
+  "owner": {"name": "PNP Pathways"},
+  "plugins": [
+    {
+      "name": "pnp-pathways",
+      "source": "./plugins/pnp-pathways",
+      "description": "Explore Canadian immigration pathways and screen reported facts with official sources."
+    }
+  ]
+}

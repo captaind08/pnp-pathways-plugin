@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawn, spawnSync} from 'node:child_process';
-import {mkdtempSync} from 'node:fs';
+import {mkdtempSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
@@ -17,7 +17,7 @@ const invoke = (...args) => {
 const installRoot = process.argv[2] ?? repoRoot;
 invoke('plugin', 'marketplace', 'add', installRoot, '--json');
 const install = invoke('plugin', 'add', `pnp-pathways@${marketplace}`, '--json');
-assert.equal(install.version, '1.0.0');
+assert.equal(install.version, JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')).version);
 const listed = invoke('plugin', 'list', '--marketplace', marketplace, '--json');
 assert.ok(listed.installed.some(plugin => plugin.pluginId === install.pluginId && plugin.enabled));
 

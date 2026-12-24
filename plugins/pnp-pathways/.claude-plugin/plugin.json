@@ -1,0 +1,13 @@
+{
+  "name": "pnp-pathways",
+  "version": "1.1.0",
+  "description": "Look up Canadian immigration programs, screen reported facts and find official application steps.",
+  "author": {"name": "PNP Pathways"},
+  "homepage": "https://pnp.immai.dev/",
+  "mcpServers": {
+    "pnp-pathways": {
+      "command": "node",
+      "args": ["--disable-warning=ExperimentalWarning", "${CLAUDE_PLUGIN_ROOT}/server/mcp.mjs", "--compact"]
+    }
+  }
+}
